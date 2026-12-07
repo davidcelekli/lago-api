@@ -12,10 +12,19 @@ module Contracts
 
     def call
       return result unless organization&.product_catalog_enabled?
-      return result unless organization.feature_flag_enabled?(:contract_alerts)
+      return result unless organization.catalog_wallets_enabled? || organization.feature_flag_enabled?(:contract_alerts)
 
       contract = organization.contracts.active.find_by(external_id: external_contract_id)
-      UsageMonitoring::TrackContractActivityService.call!(contract:) if contract
+      return result unless contract
+
+      if organization.catalog_wallets_enabled?
+        # As v1, the clock refreshes the flagged contract, so a busy contract refreshes once per interval.
+        contract.flag_wallets_for_refresh(only_when_unflagged: true)
+      end
+
+      if organization.feature_flag_enabled?(:contract_alerts)
+        UsageMonitoring::TrackContractActivityService.call!(contract:)
+      end
 
       result
     end

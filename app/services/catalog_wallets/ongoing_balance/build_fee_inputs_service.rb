@@ -14,7 +14,10 @@ module CatalogWallets
       end
 
       def call
-        usage = Contracts::CurrentUsageService.call(contract:, timestamp:, apply_taxes: true, reuse_tax_rates: true, arrears_only: true)
+        # The refresh runs in a job, which retries the tax provider's transient errors.
+        usage = Contracts::CurrentUsageService.call(
+          contract:, timestamp:, apply_taxes: true, reuse_tax_rates: true, arrears_only: true, raise_transient_provider_errors: true
+        )
         return result.fail_with_error!(usage.error) if usage.failure?
 
         result.fee_inputs = open_window_inputs(usage.rate_card_usages) + draft_inputs

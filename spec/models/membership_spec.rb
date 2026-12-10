@@ -122,6 +122,10 @@ RSpec.describe Membership do
         expect(permissions_hash).to include("customers:view" => true, "organization:integrations:create" => true)
       end
 
+      it "holds the SCIM permissions" do
+        expect(permissions_hash).to include("scim:view" => true, "scim:update" => true)
+      end
+
       it "only denies permissions that exist" do
         expect(Permission.permissions_hash.keys).to include(*described_class::SANDBOX_DENIED_PERMISSIONS)
       end
